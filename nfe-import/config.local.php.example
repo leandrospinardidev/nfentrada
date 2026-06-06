@@ -1,0 +1,9 @@
+<?php
+// Copie para config.local.php (nao vai para o GitHub)
+
+define('LICENSE_ROLE', 'client');
+define('LICENSE_SERVER', 'https://SEU-DOMINIO.com/api/license.php');
+define('LICENSE_SECRET', 'ALTERE_ESTA_CHAVE_SECRETA');
+
+// Senha do painel admin (modo vendor)
+define('ADMIN_PASSWORD', 'sua_senha_admin');

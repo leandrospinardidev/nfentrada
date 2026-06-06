@@ -1,0 +1,44 @@
+NF-e Import — Instalação via FTP
+================================
+URL: https://www.omrakcnc.com.br/duimpdi/
+
+1. ESTRUTURA NO SERVIDOR
+   Crie a pasta "duimpdi" dentro do diretório web (public_html, www ou htdocs).
+   Envie TODO o conteúdo desta pasta (nfe-import) para dentro de /duimpdi/
+
+   Resultado esperado:
+   /duimpdi/index.php
+   /duimpdi/api/
+   /duimpdi/src/
+   /duimpdi/data/
+   /duimpdi/tmp/
+   /duimpdi/scripts/
+   /duimpdi/.htaccess
+
+2. PERMISSÕES (chmod via FTP/cPanel)
+   data/          → 755 ou 775 (gravável pelo PHP)
+   tmp/           → 755 ou 775
+   tmp/tokens/    → 755 ou 775
+
+3. CONFIGURAÇÃO
+   Edite config.php e coloque seu token da consultar.io (opcional, para IE):
+   define('CONSULTAR_IO_TOKEN', 'seu_token');
+
+4. TESTE
+   Acesse: https://www.omrakcnc.com.br/duimpdi/verificar.php
+   Todos os itens devem estar OK (verde).
+   Depois: https://www.omrakcnc.com.br/duimpdi/
+
+5. PDF NO SERVIDOR
+   Leitura de PDF exige Python + pdfplumber no servidor.
+   Hospedagem compartilhada geralmente NÃO tem Python.
+   Se não tiver Python: use XML/JSON do Siscomex, ou peça ao provedor
+   para habilitar Python, ou use VPS.
+
+6. NÃO ENVIAR (opcional, só desenvolvimento local)
+   - scripts/testar_*.php
+   - scripts/gerar_processos.php
+   - gerar_cli.php
+   - pasta documentos/ (se existir no pacote)
+
+7. PHP MÍNIMO: 7.4 | Recomendado: 8.0+

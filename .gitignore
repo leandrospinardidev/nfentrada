@@ -1,0 +1,33 @@
+# ─── Segredos e dados de runtime ───────────────────────────────────────────
+nfe-import/config.local.php
+nfe-import/data/contas.json
+nfe-import/data/licencas.json
+nfe-import/data/license.key
+nfe-import/data/license.cache.json
+
+# Tokens temporarios de download
+nfe-import/tmp/tokens/*.json
+!nfe-import/tmp/tokens/.gitkeep
+
+# ─── Builds e pacotes ───────────────────────────────────────────────────────
+dist/NFe-Import-Cliente/
+dist/NFe-Import.exe
+dist/php/
+*.zip
+duimpdi-deploy/
+
+# ─── Node (launcher) ────────────────────────────────────────────────────────
+launcher/node_modules/
+launcher/dist/
+
+# ─── SO / IDE ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# ─── Temporarios de teste ───────────────────────────────────────────────────
+cookies.txt
+*.html
+!nfe-import/**/*.html

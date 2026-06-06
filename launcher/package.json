@@ -1,0 +1,20 @@
+{
+  "name": "nfe-import-launcher",
+  "version": "1.0.0",
+  "description": "Launcher local NF-e Import (DUIMP/DI)",
+  "main": "index.js",
+  "bin": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "build": "pkg . --targets node18-win-x64 --output ../dist/NFe-Import.exe"
+  },
+  "pkg": {
+    "assets": [
+      "app/**/*"
+    ],
+    "outputPath": "../dist"
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1"
+  }
+}

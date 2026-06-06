@@ -1,0 +1,44 @@
+NF-e Import — Para o cliente
+============================
+
+COMO USAR (primeira vez)
+------------------------
+1. Extraia o arquivo ZIP "NFe-Import-Cliente.zip" em qualquer pasta
+   (ex: C:\NFe-Import)
+
+2. De duplo clique em:  Iniciar.bat
+   OU em:              NFe-Import.exe  (se incluido no pacote)
+
+3. Na primeira abertura, informe a CHAVE DE LICENCA que voce recebeu
+   do fornecedor (formato: XXXX-XXXX-XXXX-XXXX)
+
+O navegador abrira automaticamente em http://localhost:8080
+
+LICENCA
+-------
+- O sistema precisa de internet para validar a licenca periodicamente
+- Se a licenca for suspensa ou vencer, o sistema sera bloqueado
+- Entre em contato com o fornecedor para renovar ou reativar
+
+PARA PARAR
+----------
+Feche a janela preta do servidor ou pressione Ctrl+C
+
+REQUISITOS
+----------
+- Windows 10 ou 11
+- PHP (ja incluso na pasta php\ se voce recebeu o pacote completo)
+- Internet (para buscar CNPJ na Receita ao preencher dados)
+
+PASTA DO PACOTE
+----------------
+NFe-Import-Cliente/
+  Iniciar.bat       <- clique aqui (mais simples)
+  NFe-Import.exe    <- alternativa (launcher)
+  app/              <- sistema (nao apagar)
+  php/              <- PHP portable (nao apagar)
+
+SUPORTE
+-------
+Em caso de erro "PHP nao encontrado", use Iniciar.bat ou
+instale PHP: winget install PHP.PHP.8.3

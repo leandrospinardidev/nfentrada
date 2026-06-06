@@ -1,0 +1,21 @@
+{
+    "P_FONTE150W": {
+        "id": "P_FONTE150W",
+        "codigo": "fonte 150w mygj 1447",
+        "descricao": "FONTE 150W MYGJ 1447",
+        "ncm": "84561119",
+        "cfop_interno": "5102",
+        "cfop_inter": "6102",
+        "unidade": "kg",
+        "valor": "1500.00",
+        "orig": "0",
+        "icms_cst": "090",
+        "csosn": "400",
+        "icms_aliq": "7.00",
+        "pis_cst": "01",
+        "pis_aliq": "0.65",
+        "cofins_cst": "01",
+        "cofins_aliq": "3.00",
+        "atualizado_em": "2026-05-21 15:28:00"
+    }
+}
