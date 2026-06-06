@@ -294,6 +294,18 @@ input.addEventListener('change', () => {
   }
 });
 
+async function parseApiJson(res) {
+  const raw = await res.text();
+  if (!raw.trim()) {
+    throw new Error('Servidor retornou resposta vazia. Abra /verificar.php no site ou use XML/JSON em vez de PDF.');
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error('Resposta invalida do servidor. Se for PDF, este hosting pode nao ter Python — use o XML da DI.');
+  }
+}
+
 async function previewDocumento(file) {
   const box = document.getElementById('docPreview');
   const body = document.getElementById('docPreviewBody');
@@ -311,12 +323,13 @@ async function previewDocumento(file) {
   fd.append('tipo_doc', document.querySelector('[name="tipo_doc"]:checked').value);
 
   try {
-    const res = await fetch('api/preview_documento.php', { method: 'POST', body: fd });
-    const d = await res.json();
+    const res = await fetch('api/preview_documento.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+    const d = await parseApiJson(res);
     spinner.style.display = 'none';
     icon.style.display = '';
 
-    if (!res.ok) throw new Error(d.error || 'Erro ao ler documento');
+    if (d.login) throw new Error('Sessao expirada. Faca login novamente.');
+    if (!res.ok || d.ok === false) throw new Error(d.error || 'Erro ao ler documento');
 
     if (d.tipo === 'DUIMP') document.getElementById('tipoDUimp').checked = true;
     else document.getElementById('tipoDI').checked = true;
