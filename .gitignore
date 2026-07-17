@@ -31,3 +31,4 @@ Thumbs.db
 cookies.txt
 *.html
 !nfe-import/**/*.html
+!scad-simulator/**/*.html

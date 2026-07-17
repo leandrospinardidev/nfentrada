@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simulador OpenSCAD 3D</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #14171c;
+    --panel: #1a1e25;
+    --panel-2: #20242c;
+    --border: #2b303a;
+    --text: #e6e9ef;
+    --text-dim: #97a0ae;
+    --accent: #4fa3ff;
+    --accent-dim: #2c6bb0;
+    --error: #ff6b6b;
+    --warn: #ffb84f;
+    --ok: #57d38c;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  button, select, input {
+    font: inherit;
+    color: inherit;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 12px 0 0;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  header h1 span { color: var(--text-dim); font-weight: 400; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .12s, border-color .12s;
+  }
+  .btn:hover { background: #262b34; border-color: #3a4150; }
+  .btn:active { background: #1c2027; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.primary {
+    background: var(--accent-dim);
+    border-color: var(--accent-dim);
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: #3579c7; }
+  select {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .spacer { flex: 1; }
+  .shortcut-hint {
+    color: var(--text-dim);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  .editor-pane {
+    width: 44%;
+    min-width: 300px;
+    max-width: 75%;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    min-height: 0;
+  }
+  textarea#editor {
+    flex: 1;
+    resize: none;
+    border: none;
+    outline: none;
+    background: #12151a;
+    color: #d7dde6;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 12px 14px;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+  }
+  .console {
+    height: 160px;
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+    background: #101319;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .console-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .console-header .status {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .console-body {
+    flex: 1;
+    overflow: auto;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .console-body .line { padding: 1px 0; }
+  .console-body .line.error { color: var(--error); }
+  .console-body .line.warn { color: var(--warn); }
+  .console-body .line.ok { color: var(--ok); }
+  .console-body .line.info { color: var(--text-dim); }
+  .divider {
+    width: 6px;
+    cursor: col-resize;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .divider:hover, .divider.dragging { background: var(--accent-dim); }
+  .viewer-pane {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(circle at 50% 35%, #232833 0%, #14171c 75%);
+    min-width: 0;
+  }
+  .viewer-pane canvas { display: block; width: 100%; height: 100%; }
+  .viewer-overlay {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 5;
+  }
+  .viewer-overlay .btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    justify-content: flex-start;
+  }
+  .viewer-overlay .btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent-dim);
+    color: #fff;
+  }
+  .stats {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    background: rgba(20, 23, 28, .78);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .stats b { color: var(--text); }
+  .loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 12, 16, .82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 20;
+    text-align: center;
+    padding: 20px;
+  }
+  .loading-overlay.hidden { display: none; }
+  .spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid #333a45;
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-overlay .msg { color: var(--text); font-size: 13px; }
+  .loading-overlay .submsg { color: var(--text-dim); font-size: 12px; max-width: 360px; }
+  @media (max-width: 720px) {
+    main { flex-direction: column; }
+    .editor-pane { width: 100% !important; max-width: none; height: 50%; }
+    .divider { display: none; }
+    .viewer-pane { height: 50%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Simulador OpenSCAD <span>preview 3D no navegador</span></h1>
+    <div class="toolbar">
+      <button class="btn" id="btn-open" title="Abrir arquivo .scad">Abrir .scad</button>
+      <input type="file" id="file-input" accept=".scad,.txt" hidden />
+      <button class="btn" id="btn-save">Salvar .scad</button>
+      <button class="btn" id="btn-export-stl" disabled>Exportar STL</button>
+      <select id="examples">
+        <option value="" disabled selected>Exemplos…</option>
+        <option value="suporte">Suporte com furos</option>
+        <option value="cubo">Cubo simples</option>
+        <option value="esfera">Esfera</option>
+        <option value="diferenca">Peça com furo (difference)</option>
+        <option value="torre">Torre (loop + rotação)</option>
+        <option value="engrenagem">Engrenagem simplificada</option>
+      </select>
+    </div>
+    <div class="spacer"></div>
+    <span class="shortcut-hint">Ctrl+Enter para renderizar</span>
+    <button class="btn primary" id="btn-render">▶ Renderizar</button>
+  </header>
+
+  <main>
+    <section class="editor-pane" id="editor-pane">
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="console">
+        <div class="console-header">
+          <span>Console</span>
+          <span class="status" id="status-text">pronto</span>
+        </div>
+        <div class="console-body" id="console-body"></div>
+      </div>
+    </section>
+
+    <div class="divider" id="divider"></div>
+
+    <section class="viewer-pane" id="viewer-pane">
+      <div class="viewer-overlay">
+        <button class="btn" id="btn-reset-view">Centralizar vista</button>
+        <button class="btn" id="btn-wireframe">Wireframe</button>
+        <button class="btn" id="btn-grid" >Grade</button>
+        <button class="btn" id="btn-rotate">Auto-rotação</button>
+      </div>
+      <div class="stats" id="stats" hidden></div>
+      <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <div class="msg" id="loading-msg">Carregando motor OpenSCAD (WebAssembly)…</div>
+        <div class="submsg">Primeiro carregamento baixa ~14&nbsp;MB e pode levar alguns segundos. As próximas renderizações são bem mais rápidas.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const OPENSCAD_MODULE_URL = "https://cdn.jsdelivr.net/npm/openscad-wasm@0.0.4/openscad.js";
+
+const EXAMPLES = {
+  cubo: `// Cubo simples\ncube([20, 20, 20], center=true);\n`,
+  esfera: `// Esfera\nsphere(r=15, $fn=64);\n`,
+  diferenca: `// Peça com furo (difference)\ndifference() {\n    cube([30, 30, 15], center=true);\n    cylinder(h=20, r=10, center=true, $fn=64);\n}\n`,
+  torre: `// Torre com loop e rotação progressiva\nfor (i = [0 : 5]) {\n    translate([0, 0, i * 8])\n        rotate([0, 0, i * 15])\n        cube([20 - i * 2, 20 - i * 2, 6], center=true);\n}\n`,
+  engrenagem: `// Engrenagem simplificada (union de dentes + difference do furo central)\nmodule engrenagem(raio = 18, dentes = 12, espessura = 6) {\n    difference() {\n        union() {\n            cylinder(h=espessura, r=raio, center=true, $fn=80);\n            for (i = [0 : dentes - 1]) {\n                rotate([0, 0, i * 360 / dentes])\n                    translate([raio, 0, 0])\n                    cube([4, 3, espessura], center=true);\n            }\n        }\n        cylinder(h=espessura + 2, r=5, center=true, $fn=32);\n    }\n}\nengrenagem();\n`,
+  suporte: `// Suporte com furos de fixação\nmodule suporte() {\n    difference() {\n        union() {\n            cube([40, 20, 10], center=true);\n            translate([0, 0, 5])\n                cylinder(h=10, r=8, center=true, $fn=64);\n        }\n        cylinder(h=30, r=4, center=true, $fn=48);\n        for (x = [-15, 15]) {\n            translate([x, 0, 0])\n                cylinder(h=30, r=2.5, center=true, $fn=32);\n        }\n    }\n}\nsuporte();\n`,
+};
+
+const editor = document.getElementById("editor");
+const consoleBody = document.getElementById("console-body");
+const statusText = document.getElementById("status-text");
+const loadingOverlay = document.getElementById("loading-overlay");
+const loadingMsg = document.getElementById("loading-msg");
+const statsBox = document.getElementById("stats");
+const examplesSelect = document.getElementById("examples");
+const fileInput = document.getElementById("file-input");
+
+editor.value = EXAMPLES.suporte;
+
+// ---------- Console / status helpers ----------
+
+function clearConsole() {
+  consoleBody.innerHTML = "";
+}
+
+function logLine(kind, text) {
+  const el = document.createElement("div");
+  el.className = "line " + kind;
+  el.textContent = text;
+  consoleBody.appendChild(el);
+  consoleBody.scrollTop = consoleBody.scrollHeight;
+}
+
+function setStatus(text) {
+  statusText.textContent = text;
+}
+
+// ---------- Tab key inserts spaces in the editor ----------
+
+editor.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    editor.value = editor.value.slice(0, start) + "  " + editor.value.slice(end);
+    editor.selectionStart = editor.selectionEnd = start + 2;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    renderScad();
+  }
+});
+
+// ---------- Three.js scene setup ----------
+
+const viewerPane = document.getElementById("viewer-pane");
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
+camera.position.set(80, -120, 90);
+camera.up.set(0, 0, 1);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+viewerPane.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+keyLight.position.set(120, -80, 160);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x88aaff, 0.35);
+fillLight.position.set(-100, 100, -60);
+scene.add(fillLight);
+
+const grid = new THREE.GridHelper(200, 20, 0x3a4150, 0x252a33);
+grid.rotation.x = Math.PI / 2;
+scene.add(grid);
+
+const axes = new THREE.AxesHelper(40);
+scene.add(axes);
+
+let currentMesh = null;
+let wireframeOn = false;
+let gridOn = true;
+let autoRotate = false;
+
+function resizeRenderer() {
+  const w = viewerPane.clientWidth;
+  const h = viewerPane.clientHeight;
+  if (w === 0 || h === 0) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+new ResizeObserver(resizeRenderer).observe(viewerPane);
+resizeRenderer();
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.autoRotate = autoRotate;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+function frameCameraToObject(box) {
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const radius = Math.max(size.length() / 2, 1);
+  const dist = radius / Math.sin((camera.fov * Math.PI) / 360) * 1.15;
+  const dir = new THREE.Vector3(0.7, -1, 0.7).normalize();
+  camera.position.copy(dir.multiplyScalar(dist));
+  camera.near = Math.max(dist / 100, 0.1);
+  camera.far = dist * 50;
+  camera.updateProjectionMatrix();
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+
+function updateStats(geometry, triCount, elapsedMs) {
+  geometry.computeBoundingBox();
+  const size = new THREE.Vector3();
+  geometry.boundingBox.getSize(size);
+  statsBox.hidden = false;
+  statsBox.innerHTML =
+    `<b>Triângulos:</b> ${triCount.toLocaleString("pt-BR")}<br>` +
+    `<b>Dimensões (mm):</b> ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)}<br>` +
+    `<b>Tempo de render:</b> ${elapsedMs.toFixed(0)} ms`;
+}
+
+function loadStlIntoScene(stlText) {
+  const loader = new STLLoader();
+  const geometry = loader.parse(stlText);
+  geometry.computeVertexNormals();
+  geometry.center();
+
+  if (currentMesh) {
+    scene.remove(currentMesh);
+    currentMesh.geometry.dispose();
+    currentMesh.material.dispose();
+    currentMesh = null;
+  }
+
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x4fa3ff,
+    metalness: 0.12,
+    roughness: 0.5,
+    side: THREE.DoubleSide,
+    wireframe: wireframeOn,
+  });
+
+  currentMesh = new THREE.Mesh(geometry, material);
+  scene.add(currentMesh);
+
+  geometry.computeBoundingBox();
+  frameCameraToObject(geometry.boundingBox);
+
+  const triCount = geometry.attributes.position.count / 3;
+  return triCount;
+}
+
+// ---------- Viewer overlay controls ----------
+
+document.getElementById("btn-reset-view").addEventListener("click", () => {
+  if (currentMesh) {
+    currentMesh.geometry.computeBoundingBox();
+    frameCameraToObject(currentMesh.geometry.boundingBox);
+  }
+});
+
+document.getElementById("btn-wireframe").addEventListener("click", (e) => {
+  wireframeOn = !wireframeOn;
+  e.currentTarget.classList.toggle("active", wireframeOn);
+  if (currentMesh) currentMesh.material.wireframe = wireframeOn;
+});
+
+document.getElementById("btn-grid").addEventListener("click", (e) => {
+  gridOn = !gridOn;
+  e.currentTarget.classList.toggle("active", gridOn);
+  grid.visible = gridOn;
+  axes.visible = gridOn;
+});
+document.getElementById("btn-grid").classList.add("active");
+
+document.getElementById("btn-rotate").addEventListener("click", (e) => {
+  autoRotate = !autoRotate;
+  e.currentTarget.classList.toggle("active", autoRotate);
+});
+
+// ---------- Resizable divider ----------
+
+const divider = document.getElementById("divider");
+const editorPane = document.getElementById("editor-pane");
+let dragging = false;
+
+divider.addEventListener("mousedown", () => {
+  dragging = true;
+  divider.classList.add("dragging");
+  document.body.style.userSelect = "none";
+});
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  const rect = document.querySelector("main").getBoundingClientRect();
+  const w = Math.min(Math.max(e.clientX - rect.left, 280), rect.width - 200);
+  editorPane.style.width = w + "px";
+});
+window.addEventListener("mouseup", () => {
+  if (!dragging) return;
+  dragging = false;
+  divider.classList.remove("dragging");
+  document.body.style.userSelect = "";
+  resizeRenderer();
+});
+
+// ---------- OpenSCAD engine ----------
+//
+// Each render needs its own OpenSCAD instance: the wasm build keeps global
+// C++ state (geometry/CGAL caches) between calls to callMain(), so reusing
+// one instance for a second renderToStl() throws an uncaught internal
+// exception. Re-creating the lightweight wrapper per render (~50-100ms,
+// the wasm module itself is only fetched/decoded once) avoids that.
+
+let openscadModulePromise = null;
+let lastStlText = null;
+
+function loadOpenscadModule() {
+  if (!openscadModulePromise) {
+    loadingOverlay.classList.remove("hidden");
+    openscadModulePromise = import(/* webpackIgnore: true */ OPENSCAD_MODULE_URL)
+      .then((mod) => {
+        loadingOverlay.classList.add("hidden");
+        return mod;
+      })
+      .catch((err) => {
+        loadingMsg.textContent = "Falha ao carregar o motor OpenSCAD.";
+        openscadModulePromise = null;
+        throw err;
+      });
+  }
+  return openscadModulePromise;
+}
+
+const renderBtn = document.getElementById("btn-render");
+const exportStlBtn = document.getElementById("btn-export-stl");
+
+async function renderScad() {
+  clearConsole();
+  renderBtn.disabled = true;
+  renderBtn.textContent = "Renderizando…";
+  setStatus("compilando…");
+
+  try {
+    const mod = await loadOpenscadModule();
+    const engine = await mod.createOpenSCAD({
+      print: (t) => logLine("info", t),
+      printErr: (t) => logLine(/error/i.test(t) ? "error" : "warn", t),
+    });
+    const code = editor.value;
+    const t0 = performance.now();
+    const stl = await engine.renderToStl(code);
+    const elapsed = performance.now() - t0;
+
+    lastStlText = stl;
+    exportStlBtn.disabled = false;
+
+    const triCount = loadStlIntoScene(stl);
+    updateStats(currentMesh.geometry, triCount, elapsed);
+    logLine("ok", `Render concluído em ${elapsed.toFixed(0)} ms (${triCount} triângulos).`);
+    setStatus("render concluído");
+  } catch (err) {
+    console.error(err);
+    const detail = err && err.message ? err.message : "veja as mensagens acima.";
+    logLine("error", "Falha ao renderizar: " + detail);
+    setStatus("erro na renderização");
+  } finally {
+    renderBtn.disabled = false;
+    renderBtn.textContent = "▶ Renderizar";
+  }
+}
+
+document.getElementById("btn-render").addEventListener("click", renderScad);
+
+// ---------- File open / save / export ----------
+
+document.getElementById("btn-open").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  editor.value = await file.text();
+  fileInput.value = "";
+  renderScad();
+});
+
+function downloadBlob(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("btn-save").addEventListener("click", () => {
+  downloadBlob("modelo.scad", editor.value, "text/plain");
+});
+
+exportStlBtn.addEventListener("click", () => {
+  if (lastStlText) downloadBlob("modelo.stl", lastStlText, "model/stl");
+});
+
+examplesSelect.addEventListener("change", () => {
+  const key = examplesSelect.value;
+  if (EXAMPLES[key]) {
+    editor.value = EXAMPLES[key];
+    renderScad();
+  }
+  examplesSelect.selectedIndex = 0;
+});
+
+// Kick off the first render automatically.
+renderScad();
+
+// Drag-and-drop a .scad file anywhere on the editor pane.
+editorPane.addEventListener("dragover", (e) => e.preventDefault());
+editorPane.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  editor.value = await file.text();
+  renderScad();
+});
+</script>
+</body>
+</html>
